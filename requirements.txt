@@ -1,0 +1,11 @@
+nicegui==2.24.2
+aiosqlite==0.21.0
+polars==1.32.3
+pandas==2.3.1
+pyarrow==21.0.0
+backtesting==0.6.5
+python-dotenv==1.1.1
+growwapi
+pytest==8.4.1
+pytest-asyncio==1.1.0
+httpx==0.28.1

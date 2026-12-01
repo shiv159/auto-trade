@@ -1,0 +1,1 @@
+"""Paper-first trading application."""
