@@ -131,8 +131,29 @@ class Database:
             positions = [dict(r) for r in await cur.fetchall()]
             state = {}
             cur = await db.execute("SELECT key,value FROM system_state")
+            legacy_repairs = []
             for row in await cur.fetchall():
-                state[row["key"]] = json.loads(row["value"])
+                key, raw_value = row["key"], row["value"]
+                try:
+                    value = json.loads(raw_value)
+                except json.JSONDecodeError:
+                    if key != "strategy_last_candle":
+                        raise
+                    try:
+                        parsed = datetime.fromisoformat(str(raw_value).replace("Z", "+00:00"))
+                    except ValueError:
+                        raise
+                    if parsed.tzinfo is None or parsed.utcoffset() is None:
+                        raise ValueError("Legacy strategy_last_candle must be timezone-aware")
+                    value = str(raw_value)
+                    legacy_repairs.append((json.dumps(value, separators=(",", ":")), datetime.now(timezone.utc).isoformat(), key))
+                state[key] = value
+            if legacy_repairs:
+                await db.executemany(
+                    "UPDATE system_state SET value=?,updated_at=? WHERE key=?",
+                    legacy_repairs,
+                )
+                await db.commit()
             mode = state.get("mode", "OFF")
             if mode == "LIVE":
                 mode = "OFF"
@@ -201,7 +222,7 @@ class Database:
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
                 [
                     ("strategy_state", json.dumps(strategy_state, separators=(",", ":")), now),
-                    ("strategy_last_candle", candle_time, now),
+                    ("strategy_last_candle", json.dumps(candle_time, separators=(",", ":")), now),
                     ("strategy_id", json.dumps(strategy_id), now),
                 ],
             )
