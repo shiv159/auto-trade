@@ -212,7 +212,9 @@ def main() -> None:
     parser.add_argument("--groww-symbol", help="Dated Groww symbol, e.g. NSE-NIFTY-25Jun26-FUT")
     parser.add_argument("--start", type=date.fromisoformat, help="Inclusive start date YYYY-MM-DD")
     parser.add_argument("--end", type=date.fromisoformat, help="Inclusive end date YYYY-MM-DD")
-    parser.add_argument("--output",type=Path,help="Where to cache downloaded candles")
+    parser.add_argument("--output",type=Path,help="Where to write the combined local candle file")
+    parser.add_argument("--refresh-data", action="store_true",
+                        help="Explicitly re-fetch requested Groww chunks instead of using the verified local cache")
     parser.add_argument("--report", type=Path, help="Write a reproducible JSON run manifest")
     parser.add_argument("--execution-mode",choices=("OPTION_PROXY","FUTURES"),default="FUTURES")
     args=parser.parse_args()
@@ -220,9 +222,9 @@ def main() -> None:
         if not args.start or not args.end: parser.error("--groww-symbol requires --start and --end")
         if args.data: parser.error("Pass --data to reuse a local file, or --groww-symbol to download; do not pass both")
         target = args.output or Path("data/historical") / f"{args.groww_symbol.replace('-', '_')}_{args.start}_{args.end}.parquet"
-        frame = download_groww_1m(args.groww_symbol,args.start,args.end,target)
+        frame = download_groww_1m(args.groww_symbol,args.start,args.end,target,refresh=args.refresh_data)
         data_path = target
-        print(f"Downloaded {frame.height:,} candles to {target}")
+        print(f"Loaded {frame.height:,} candles from Groww data/cache into {target}")
     else:
         if not args.data: parser.error("Provide --data or --groww-symbol with --start and --end")
         data_path = args.data

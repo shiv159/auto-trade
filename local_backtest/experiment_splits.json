@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "date_basis": "Asia/Kolkata session date",
+  "splits": {
+    "development": {
+      "start": "2020-01-01",
+      "end": "2023-12-31",
+      "purpose": "Form hypotheses and make limited candidate changes"
+    },
+    "selection": {
+      "start": "2024-01-01",
+      "end": "2024-12-31",
+      "purpose": "Select a frozen candidate"
+    },
+    "final_test": {
+      "start": "2025-01-01",
+      "end": "2026-12-31",
+      "locked": true,
+      "purpose": "One final evaluation; never use for tuning"
+    }
+  }
+}
